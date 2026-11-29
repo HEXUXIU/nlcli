@@ -1,0 +1,2 @@
+# nl runtime cache / config (local only, never commit)
+.cache/
