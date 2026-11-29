@@ -1,0 +1,63 @@
+# Release: tag v* (e.g. v0.2.0) -> GitHub Release with the prebuilt binaries as assets.
+#
+# NOTE: this repo currently contains prebuilt binaries under bin/ and no Go
+# source, so there is no build step here — CI packages what is committed.
+# When source (go.mod / build.sh) is added, add a Go build matrix job here
+# and upload dist/bin/* instead of bin/*.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.2.0)"
+        required: true
+        default: "v0.2.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: List binaries
+        run: ls -l bin/
+
+      - name: Checksums
+        run: |
+          cd bin
+          sha256sum * > ../sha256sums.txt
+          cat ../sha256sums.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: nl ${{ inputs.tag || github.ref_name }}
+          body: |
+            nl — NodeLoc 终端客户端（非官方）${{ inputs.tag || github.ref_name }}
+
+            从 `bin/` 里选对应平台的文件，改名为 `nl` 放进 PATH 即可使用。
+            校验和见 `sha256sums.txt`。
+
+            | 平台 | 文件 |
+            |---|---|
+            | Linux x86_64 | `nl-linux-amd64` |
+            | Linux ARM64 | `nl-linux-arm64` |
+            | Android Termux | `nl-android-arm64` |
+            | macOS Apple 芯片 | `nl-darwin-arm64` |
+            | macOS Intel | `nl-darwin-amd64` |
+            | Windows x64 | `nl-windows-amd64.exe` |
+
+            完整说明见 README。登录、回复、发主题等写操作未经实测，首次使用请先在不重要的地方试一下。
+          files: |
+            bin/*
+            sha256sums.txt
+          draft: false
+          prerelease: false
