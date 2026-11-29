@@ -1,26 +1,52 @@
-# nl — NodeLoc 终端客户端（非官方）· v0.2.0
+<div align="center">
 
-> **非官方粉丝作品，与 NodeLoc 官方无关。** 数据来自 nodeloc.com 网页与官方开源 App 使用的 `/api/v1` JSON 接口（NodeLoc 3.0 Alpha，官方 API 文档尚未公布），接口随时可能变化。启动画面、`?` 帮助和 `^K` 里都写着这句话。
+# nl — NodeLoc 终端客户端
 
-一个二进制，两种用法：
+**一个二进制，两种用法：给人用的 TUI · 给 AI / 脚本用的 CLI + MCP**
 
-- **给人用的 TUI**：「浮岛 · 脉络」设计——浮在画布上的卡片 + 左侧一条按节点着色的时间线（每个主题一颗珠子），楼中楼阅读器，`^K` 万能跳转，手机竖屏（Termux）布局，深浅两套主题，弹簧动效。
-- **给 AI / 脚本用的子命令**：`nl feed / topic / search …`，加 `--json` 输出稳定 JSON；`nl schema` 打印机器可读的命令说明；`nl mcp` 作为 stdio MCP server 提供同一套工具。
+![version](https://img.shields.io/badge/version-0.2.0-blue)
+![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)
+![platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows%20%7C%20Android-lightgrey)
+![status](https://img.shields.io/badge/NodeLoc-非官方-orange)
 
-![首页](shots/01-home.png)
+> **非官方粉丝作品，与 NodeLoc 官方无关。**
+> 数据来自 nodeloc.com 网页与官方开源 App 使用的 `/api/v1` JSON 接口（NodeLoc 3.0 Alpha，官方 API 文档尚未公布），接口随时可能变化。启动画面、`?` 帮助和 `^K` 里都写着这句话。
+
+<p align="center">
+  <img src="shots/01-home.png" alt="nl 首页：浮岛 · 脉络" width="860">
+</p>
+
+<p align="center"><sub>「浮岛 · 脉络」—— 浮在画布上的卡片 + 左侧一条按节点着色的时间线，每个主题一颗珠子</sub></p>
+
+[快速开始](#快速开始) · [截图](#截图) · [按键](#tui-按键) · [登录](#登录可选) · [CLI / MCP](#ai--脚本模式) · [性能](#性能) · [测试情况](#测试情况)
+
+</div>
+
+---
+
+## 它是什么
+
+| | |
+|---|---|
+| 🖥️ **给人用的 TUI** | 「浮岛 · 脉络」设计：卡片悬浮 + 左侧时间线（节点颜色取自 `/api/v1/nodes` 的 `color`），楼中楼阅读器，`^K` 万能跳转，手机竖屏（Termux）布局，深浅两套主题，弹簧动效 |
+| 🤖 **给 AI / 脚本用的子命令** | `nl feed / topic / search …`，加 `--json` 输出稳定 JSON；`nl schema` 打印机器可读的命令说明；`nl mcp` 作为 stdio MCP server 提供同一套工具 |
 
 ## v0.2 新内容
 
-- **全新界面**（按定稿设计 `design/` 实现）：卡片悬浮 + 左侧时间线；节点颜色取自 `/api/v1/nodes` 的 `color`（父节点兜底、饱和度上限约 0.5、太暗的转灰绿）；用户名颜色取自头像主色（k-means），亮度自动调到与底色对比度 ≥ 4.5:1，结果缓存在本机。
-- **信息更全**：置顶 / 热 / 抽奖 / 新 / 精华标记、标签、`t/id`、发帖时间 + 最后回复时间（聚焦时显示精确 `HH:MM`）、赞同 / 回复 / 浏览、节点帖子数、登录状态、`3 / 30` 位置、缓存 / 同步状态（● 已同步 ◌ 离线 ◐ 同步中 ✕ 出错）、楼主徽章、头衔 / 小徽章、楼层号、`↩ 回复对象`、已读范围、「上次读到这里 · 下面 N 条新回复」。
-- **动效**：harmonica 弹簧（参数见 `design/MOTION.md` v2 表），1/8 格的卡片边缘与阴影，选中时时间线绿段伸缩、珠子脉冲与涟漪，打开主题的共享元素过渡，`^K` 渐变压暗，新主题从上方推入，数字只滚动变化的那一位。**只在有动画时才 60fps 刷新，静止时 0 CPU。** `NL_REDUCED_MOTION=1`（或按 `M`、或 Apple Terminal 默认）只保留 120ms 颜色渐变；慢连接自动降到 30 → 15fps → 减弱模式。
-- **人性化**：每屏只显示当下有用的 5–7 个按键提示；离线时照常看缓存，横幅倒计时静默重试（2→4→8→16→30 秒）；赞同 / 收藏立即生效、3 秒内 `u` 撤销（撤销不发任何请求）；只有发出、删除这类不可逆操作才确认；首次启动一屏讲完 6 个键并可切换密度（`D`）和动效（`M`）；记住每个主题读到哪一楼。
-- **新功能**：通知改用 JSON 接口 `GET /api/v1/notifications`（含已读 / 未读）；发主题 + 草稿（`$EDITOR` 编辑，确认框里 Tab 补全节点 / 标签）+ 上传附件；收藏列表、浏览历史（本机）、已关注节点信息流、私信——全部在 TUI 里。
-- **性能**：自有 cell 缓冲区 + 逐格差分输出（同步输出模式 2026 包裹每帧），宽度表、卡片排版按宽度缓存、ETag 磁盘缓存（304 不传正文）、长连接、相同请求合并。实测数据见下文「性能」。
+- 🎨 **全新界面**（按定稿设计 `design/` 实现）：卡片悬浮 + 左侧时间线；节点颜色取自 `/api/v1/nodes` 的 `color`（父节点兜底、饱和度上限约 0.5、太暗的转灰绿）；用户名颜色取自头像主色（k-means），亮度自动调到与底色对比度 ≥ 4.5:1，结果缓存在本机
+- 📇 **信息更全**：置顶 / 热 / 抽奖 / 新 / 精华标记、标签、`t/id`、发帖时间 + 最后回复时间（聚焦时显示精确 `HH:MM`）、赞同 / 回复 / 浏览、节点帖子数、登录状态、`3 / 30` 位置、缓存 / 同步状态（● 已同步 ◌ 离线 ◐ 同步中 ✕ 出错）、楼主徽章、头衔 / 小徽章、楼层号、`↩ 回复对象`、已读范围、「上次读到这里 · 下面 N 条新回复」
+- ✨ **动效**：harmonica 弹簧（参数见 `design/MOTION.md` v2 表），1/8 格的卡片边缘与阴影，选中时时间线绿段伸缩、珠子脉冲与涟漪，打开主题的共享元素过渡，`^K` 渐变压暗，新主题从上方推入，数字只滚动变化的那一位。**只在有动画时才 60fps 刷新，静止时 0 CPU。** `NL_REDUCED_MOTION=1`（或按 `M`、或 Apple Terminal 默认）只保留 120ms 颜色渐变；慢连接自动降到 30 → 15fps → 减弱模式
+- 💛 **人性化**：每屏只显示当下有用的 5–7 个按键提示；离线时照常看缓存，横幅倒计时静默重试（2→4→8→16→30 秒）；赞同 / 收藏立即生效、3 秒内 `u` 撤销（撤销不发任何请求）；只有发出、删除这类不可逆操作才确认；首次启动一屏讲完 6 个键并可切换密度（`D`）和动效（`M`）；记住每个主题读到哪一楼
+- 🆕 **新功能**：通知改用 JSON 接口 `GET /api/v1/notifications`（含已读 / 未读）；发主题 + 草稿（`$EDITOR` 编辑，确认框里 Tab 补全节点 / 标签）+ 上传附件；收藏列表、浏览历史（本机）、已关注节点信息流、私信——全部在 TUI 里
+- ⚡ **性能**：自有 cell 缓冲区 + 逐格差分输出（同步输出模式 2026 包裹每帧），宽度表、卡片排版按宽度缓存、ETag 磁盘缓存（304 不传正文）、长连接、相同请求合并。实测数据见下文「[性能](#性能)」
 
-## 安装
+---
 
-从压缩包 `bin/` 里选对应平台的文件，改名为 `nl` 放进 PATH：
+## 快速开始
+
+### 安装
+
+从 [`bin/`](bin/) 里选对应平台的文件，改名为 `nl` 放进 PATH：
 
 | 平台 | 文件 |
 |---|---|
@@ -35,14 +61,68 @@ chmod +x nl-linux-amd64 && sudo mv nl-linux-amd64 /usr/local/bin/nl
 nl            # 打开 TUI
 ```
 
-macOS 首次运行若提示“无法验证开发者”：`xattr -d com.apple.quarantine ./nl-darwin-arm64`。
-Termux：`mv nl-android-arm64 $PREFIX/bin/nl && chmod +x $PREFIX/bin/nl`；`o` 键用 `termux-open-url` 打开浏览器（需安装 termux-api）。
+> **macOS** 首次运行若提示“无法验证开发者”：`xattr -d com.apple.quarantine ./nl-darwin-arm64`。
+>
+> **Termux**：`mv nl-android-arm64 $PREFIX/bin/nl && chmod +x $PREFIX/bin/nl`；`o` 键用 `termux-open-url` 打开浏览器（需安装 termux-api）。
+>
+> **从源码构建**（Go 1.26+）：`VERSION=0.2.0 ./build.sh`，产物在 `dist/bin/`。
 
-从源码构建（Go 1.26+）：`VERSION=0.2.0 ./build.sh`，产物在 `dist/bin/`。
+### 布局随宽度自适应
+
+| 宽度 | 布局 |
+|---|---|
+| ≥ 165 列 | 三栏：节点栏 + 信息流 + 预览 |
+| 110–164 列 | 节点栏 + 信息流 |
+| 80–109 列 | 只有信息流 |
+| < 80 列 | 手机竖屏布局（约 52 列，适合 Termux） |
+
+阅读器 ≥ 140 列时带右侧「楼层脉络」。
+
+---
+
+## 截图
+
+<p align="center">
+  <img src="shots/02-reader.png" alt="阅读器" width="860">
+</p>
+<p align="center"><sub>阅读器 · 楼中楼</sub></p>
+
+| | |
+|---|---|
+| ![^K 跳转](shots/03-quick.png) | ![浅色](shots/06-light.png) |
+| *`^K` 万能跳转* | *浅色主题* |
+| ![手机](shots/04-phone.png) | ![手机浅色](shots/05-phone-light.png) |
+| *手机竖屏* | *手机浅色* |
+
+更多截图：[`07-reader-phone`](shots/07-reader-phone.png)（手机阅读器）、[`08-first-run`](shots/08-first-run.png)（首次启动）、[`09-splash`](shots/09-splash.png)（无缓存冷启动）、[`10-offline`](shots/10-offline.png)（离线横幅）、[`11-compose`](shots/11-compose.png)（发主题确认框）、[`12-notifications`](shots/12-notifications.png)（未登录时的通知页）、[`13-help`](shots/13-help.png)。
+
+📹 **真实录屏**：[`shots/demo.mp4`](shots/demo.mp4) —— 选中移动、打开主题、翻页、返回、`^K`。
+
+> 所有截图都是真实 TUI 在固定尺寸的伪终端里运行、用设计稿同一个渲染器转成的 PNG（数据来自本地快照，见 `tools/shots.sh`）。
+
+---
 
 ## TUI 按键
 
 状态栏随时显示当前屏幕最常用的几个键，`?` 列出全部。
+
+### 最常用的几个
+
+| 键 | 作用 |
+|---|---|
+| `j` `k` / `↑` `↓` / 滚轮 | 上下移动（到底自动翻页） |
+| `⏎` `l` `→` / 双击 | 打开主题 |
+| `Esc` `h` `←` `q` | 返回全部动态 / 退出 |
+| `n` / `N` | 下一个 / 上一个未读主题 |
+| `Space` `b` | 翻**预览**（不用打开就能读） |
+| `^K` | 万能跳转：节点、`t/123` 主题、`@用户`、`>命令`、`/全文搜索` |
+| `/` | 全文搜索 |
+| `1`–`4` | 最新 / 热门 / 飙升 / 新帖 |
+| `T` / `D` / `M` | 明暗主题 / 舒适↔紧凑 / 动效开↔减弱（都会记住） |
+| `i` | 通知 |
+
+<details>
+<summary>全部按键（点击展开）</summary>
 
 | 键 | 首页 | 阅读器 |
 |---|---|---|
@@ -70,22 +150,15 @@ Termux：`mv nl-android-arm64 $PREFIX/bin/nl && chmod +x $PREFIX/bin/nl`；`o` �
 
 收藏、浏览历史、私信、草稿、已关注节点：`^K` 输入「收藏」「历史」「私信」「草稿」或点左栏。
 
-布局随宽度自适应：≥ 165 列三栏（节点栏 + 信息流 + 预览），110–164 列节点栏 + 信息流，80–109 列只有信息流，< 80 列切换为手机竖屏布局（约 52 列，适合 Termux）。阅读器 ≥ 140 列带右侧「楼层脉络」。
+</details>
 
-![阅读器](shots/02-reader.png)
-
-| | |
-|---|---|
-| ![^K 跳转](shots/03-quick.png) | ![浅色](shots/06-light.png) |
-| ![手机](shots/04-phone.png) | ![手机浅色](shots/05-phone-light.png) |
-
-更多截图：`shots/07-reader-phone.png`（手机阅读器）、`08-first-run`（首次启动）、`09-splash`（无缓存冷启动）、`10-offline`（离线横幅）、`11-compose`（发主题确认框）、`12-notifications`（未登录时的通知页）、`13-help`。所有截图都是真实 TUI 在固定尺寸的伪终端里运行、用设计稿同一个渲染器转成的 PNG（数据来自本地快照，见 `tools/shots.sh`）。`shots/nl-demo.mp4` 是一段真实录屏（选中移动、打开主题、翻页、返回、`^K`）。
+---
 
 ## 发主题 / 回复 / 草稿 / 上传
 
 按 `w`（发主题）或在阅读器里按 `r`（回复）会打开 `$VISUAL` / `$EDITOR`（都没设时用 nano / vi，Windows 用记事本）。发主题的模板：
 
-```
+```markdown
 ---
 title: 标题
 node: chit-chat
@@ -98,9 +171,13 @@ tags: 终端, 分享
 
 保存退出后：内容先存为**本机草稿**（`~/.cache/nlcli/drafts/`），再弹出确认框——发主题时可以在确认框里改节点和标签，`Tab` 补全（节点来自节点列表，标签来自 `/api/v1/tags?q=`）。`⏎` 发出（先上传 `@upload` 文件，替换成图片 / 附件链接），`Esc` 回编辑器继续写，`^S` 存为站内草稿，`^X` 关闭（草稿保留）。没写完的内容随时可在 `^K 草稿` 里继续。
 
+---
+
 ## 登录（可选）
 
-浏览、阅读、搜索、浏览历史都**不需要登录**。回复、投票、收藏、通知、私信、草稿同步需要登录态。网页登录有 hCaptcha 人机验证，nl 不绕过它。推荐**浏览器登录**：验证码在你自己的浏览器里完成，nl 用 PKCE 一次性授权码换取 token（与官方开源 App 同一流程，nl 以自己的名字 `nlcli` 标识，不冒充官方 App）：
+浏览、阅读、搜索、浏览历史都**不需要登录**。回复、投票、收藏、通知、私信、草稿同步需要登录态。网页登录有 hCaptcha 人机验证，nl 不绕过它。
+
+推荐**浏览器登录**：验证码在你自己的浏览器里完成，nl 用 PKCE 一次性授权码换取 token（与官方开源 App 同一流程，nl 以自己的名字 `nlcli` 标识，不冒充官方 App）：
 
 ```bash
 nl login                       # 交互选择，默认浏览器登录
@@ -112,7 +189,11 @@ nl whoami
 nl logout                      # token 方式会在服务器端注销；Cookie 方式只删本机
 ```
 
-浏览器登录时，页面最后会跳到 `nodeloc://auth?code=…`（浏览器会提示“打开应用”或报错，正常）。复制这个链接粘回终端即可，授权码约 2 分钟内有效。凭据只保存在本机配置目录（Linux `~/.config/nlcli/config.json`，权限 600）。**token / Cookie 等同于你的登录态，不要发给别人。** 所有写请求都带 `Idempotency-Key`。
+浏览器登录时，页面最后会跳到 `nodeloc://auth?code=…`（浏览器会提示“打开应用”或报错，正常）。复制这个链接粘回终端即可，授权码约 2 分钟内有效。凭据只保存在本机配置目录（Linux `~/.config/nlcli/config.json`，权限 600）。
+
+> ⚠️ **token / Cookie 等同于你的登录态，不要发给别人。** 所有写请求都带 `Idempotency-Key`。
+
+---
 
 ## AI / 脚本模式
 
@@ -150,7 +231,11 @@ nl pm [用户名 [--body "…"]]
 { "mcpServers": { "nodeloc": { "command": "nl", "args": ["mcp"] } } }
 ```
 
-## 性能（实测，2 核 ARM64 沙盒，Go 1.26）
+---
+
+## 性能
+
+实测环境：2 核 ARM64 沙盒，Go 1.26。
 
 | 项目 | 目标 | 实测 |
 |---|---|---|
@@ -167,7 +252,9 @@ nl pm [用户名 [--body "…"]]
 | 一次选中移动写出的字节 | < 4 KB/帧 | **≈ 2.8 KB/帧**（约 31 帧，整段动画 88 KB） |
 | 每帧内存分配 | 0 | ✗ **未达标**：约 190–230 次 / 帧、7–16 KB（字符串格式化、标记切片）；打开过渡帧 ≈ 390 KB（整屏快照）|
 
-基准：`go test -bench . -benchmem ./internal/tui/ ./internal/cell/`；进程实测：`tools/measure.py`；帧耗时浮层：`NL_FPS_HUD=1`；性能剖析：`NL_PROFILE=cpu|mem|trace`。
+> 基准：`go test -bench . -benchmem ./internal/tui/ ./internal/cell/`；进程实测：`tools/measure.py`；帧耗时浮层：`NL_FPS_HUD=1`；性能剖析：`NL_PROFILE=cpu|mem|trace`。
+
+---
 
 ## 测试情况
 
@@ -181,6 +268,8 @@ nl pm [用户名 [--body "…"]]
 | 发主题编辑流程（模板 → 本机草稿 → 确认框 → Tab 补全） | ✅ 用假编辑器实测到确认框为止 |
 | **登录、回复、发主题、上传、站内草稿、投票、收藏、通知（JSON）、私信、已关注信息流、签到、打赏** | ⚠️ **未测试**：开发中从未登录。接口与字段取自官方开源 Android App（MIT）和网站前端 JS |
 | macOS / Windows / Android 二进制 | ⚠️ 已交叉编译，未在真机运行（Linux arm64 已运行）。Windows 使用 Bubble Tea 自带渲染器（无逐格差分） |
+
+---
 
 ## 已知问题与和设计稿的差异
 
@@ -205,4 +294,28 @@ docs/           API.md（接口笔记）· FEATURE_GAP.md（与官方 App 的差
 shots/          截图与录屏
 ```
 
-环境变量：`NL_BASE`（站点地址）、`NL_TOKEN` / `NL_COOKIE`、`NL_NO_CACHE=1`、`NL_REDUCED_MOTION=1|2`、`NL_FPS=30`、`NL_RENDERER=tea`（改用 Bubble Tea 自带渲染器）、`NL_NO_AVATARS=1`（不取头像颜色）、`NL_FPS_HUD=1`、`NL_PROFILE=cpu|mem|trace`、`NL_TIME_STARTUP=1`、`NO_COLOR`。数据缓存与阅读状态：Linux `~/.cache/nlcli/`。
+## 环境变量
+
+| 变量 | 作用 |
+|---|---|
+| `NL_BASE` | 站点地址 |
+| `NL_TOKEN` / `NL_COOKIE` | 登录凭据 |
+| `NL_NO_CACHE=1` | 关闭缓存 |
+| `NL_REDUCED_MOTION=1\|2` | 减弱动效 |
+| `NL_FPS=30` | 限制帧率 |
+| `NL_RENDERER=tea` | 改用 Bubble Tea 自带渲染器 |
+| `NL_NO_AVATARS=1` | 不取头像颜色 |
+| `NL_FPS_HUD=1` | 帧耗时浮层 |
+| `NL_PROFILE=cpu\|mem\|trace` | 性能剖析 |
+| `NL_TIME_STARTUP=1` | 计时启动 |
+| `NO_COLOR` | 关闭颜色 |
+
+数据缓存与阅读状态：Linux `~/.cache/nlcli/`。
+
+---
+
+<div align="center">
+
+<sub>nl v0.2.0 · 非官方粉丝作品 · 与 NodeLoc 官方无关</sub>
+
+</div>
