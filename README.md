@@ -46,9 +46,21 @@
 
 ### 安装
 
-**推荐：从 [Releases](https://github.com/HEXUXIU/nlcli/releases) 下载**对应平台的文件，改名为 `nl` 放进 PATH（每个版本都由 GitHub Actions 自动打包，带 `sha256sums.txt` 校验和）。
+**一行安装（推荐）：**
 
-也可以从 [`bin/`](bin/) 里选对应平台的文件：
+```bash
+curl -fsSL https://raw.githubusercontent.com/HEXUXIU/nlcli/main/install.sh | sh
+```
+
+自动识别系统和架构，从 [Releases](https://github.com/HEXUXIU/nlcli/releases) 下载对应二进制，校验 sha256 后装到 `/usr/local/bin`（没权限时装到 `~/.local/bin`）。指定版本 / 目录：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/HEXUXIU/nlcli/main/install.sh | NL_VERSION=v0.2.0 NL_INSTALL_DIR=$HOME/.local/bin sh
+```
+
+Windows 没有一行安装，请去 [Releases](https://github.com/HEXUXIU/nlcli/releases) 下载 `nl-windows-amd64.exe`。
+
+**手动安装：**从 [Releases](https://github.com/HEXUXIU/nlcli/releases) 下载对应平台的文件，改名为 `nl` 放进 PATH（每个版本都由 GitHub Actions 自动打包，带 `sha256sums.txt` 校验和）。也可以从 [`bin/`](bin/) 里选：
 
 | 平台 | 文件 |
 |---|---|
